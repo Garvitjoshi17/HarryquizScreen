@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harry Potter Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #2c3e50;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 24px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 13px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .level { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .lives { background: linear-gradient(135deg, #ff6b6b, #ee5a24); }
+        .timer { background: linear-gradient(135deg, #feca57, #ff9ff3); }
+        .score { background: linear-gradient(135deg, #48dbfb, #0abde3); }
+
+        .question-container {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .question {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            line-height: 1.4;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .hint-box {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 2px dashed #6c757d;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            font-size: 14px;
+            color: #495057;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-style: italic;
+        }
+
+        .hint-box.show {
+            background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+            border-color: #17a2b8;
+            color: #0c5460;
+            font-weight: 500;
+        }
+
+        .word-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            padding: 0 10px;
+        }
+
+        .word-letter {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #e9ecef;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 8px;
+            color: #495057;
+            transition: all 0.3s ease;
+        }
+
+        .word-letter.filled {
+            background: linear-gradient(135deg, #51cf66, #40c057);
+            border-color: #40c057;
+            color: white;
+            animation: fillLetter 0.4s ease;
+            transform: scale(1.05);
+        }
+
+        @keyframes fillLetter {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .letters-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 24px;
+            padding: 0 10px;
+        }
+
+        .letter-btn {
+            width: 100%;
+            height: 56px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .letter-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .letter-btn:hover::before {
+            left: 100%;
+        }
+
+        .letter-btn:nth-child(4n+1) { background: linear-gradient(135deg, #ff7675, #fd79a8); }
+        .letter-btn:nth-child(4n+2) { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .letter-btn:nth-child(4n+3) { background: linear-gradient(135deg, #55a3ff, #667eea); }
+        .letter-btn:nth-child(4n+4) { background: linear-gradient(135deg, #6c5ce7, #a29bfe); }
+
+        .letter-btn:hover:not(.used) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+        }
+
+        .letter-btn:active:not(.used) {
+            transform: translateY(0);
+        }
+
+        .letter-btn.used {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .letter-btn.correct {
+            animation: correctAnswer 0.6s ease;
+        }
+
+        .letter-btn.wrong {
+            animation: wrongAnswer 0.6s ease;
+        }
+
+        @keyframes correctAnswer {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); background: linear-gradient(135deg, #00b894, #00cec9); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes wrongAnswer {
+            0% { transform: translateX(0); }
+            15% { transform: translateX(-8px); }
+            30% { transform: translateX(8px); }
+            45% { transform: translateX(-6px); }
+            60% { transform: translateX(6px); }
+            75% { transform: translateX(-3px); }
+            90% { transform: translateX(3px); }
+            100% { transform: translateX(0); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #ffecd2, #fcb69f);
+            color: #8b5a2b;
+        }
+
+        .btn-skip {
+            background: linear-gradient(135deg, #d7d2cc, #bdb8ad);
+            color: #5d5d5d;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .game-over, .level-complete, .game-complete, .skip-confirm {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            border-radius: 24px;
+        }
+
+        .game-over.show, .level-complete.show, .game-complete.show, .skip-confirm.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            padding: 32px;
+            border-radius: 20px;
+            color: #2c3e50;
+            border: 1px solid rgba(255,255,255,0.2);
+            max-width: 280px;
+            width: 90%;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-text {
+            font-size: 16px;
+            margin-bottom: 24px;
+            color: #495057;
+            line-height: 1.5;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #ff7675, #fd79a8);
+            color: white;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            color: white;
+        }
+
+        .hint-text {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-style: italic;
+            backdrop-filter: blur(5px);
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 16px;
+                margin: 5px;
+                max-width: 100%;
+            }
+            
+            .game-header {
+                gap: 8px;
+            }
+            
+            .stat {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            
+            .question {
+                font-size: 18px;
+                margin-bottom: 20px;
+            }
+            
+            .letters-container {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                padding: 0 5px;
+            }
+            
+            .letter-btn {
+                height: 50px;
+                font-size: 16px;
+            }
+            
+            .word-letter {
+                width: 35px;
+                height: 35px;
+                font-size: 16px;
+            }
+            
+            .controls {
+                gap: 10px;
+            }
+            
+            .btn {
+                padding: 10px 16px;
+                font-size: 13px;
+            }
+            
+            .modal-content {
+                padding: 24px;
+                margin: 0 16px;
+            }
+            
+            .modal-title {
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .letters-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .word-display {
+                gap: 4px;
+            }
+            
+            .word-letter {
+                width: 32px;
+                height: 32px;
+                font-size: 14px;
+            }
+        }
+
+        .skip-confirm {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            border-radius: 24px;
+            z-index: 1000;
+        }
+
+        .skip-confirm.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="stat level">Level: <span id="levelDisplay">1</span></div>
+            <div class="stat lives">❤️ <span id="livesDisplay">20</span></div>
+            <div class="stat timer">⏱️ <span id="timerDisplay">60</span></div>
+            <div class="stat score">Score: <span id="scoreDisplay">0</span></div>
+        </div>
+
+        <div class="question-container">
+            <div class="question" id="question">Who is Harry's godfather?</div>
+            <div class="hint-box" id="hintBox">💡 Tap the hint button for a clue</div>
+            <div class="word-display" id="wordDisplay"></div>
+        </div>
+
+        <div class="letters-container" id="lettersContainer"></div>
+
+        <div class="controls">
+            <button class="btn btn-hint" onclick="showHint()">💡 Hint</button>
+            <button class="btn btn-skip" onclick="skipQuestion()">⏭️ Skip</button>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <div class="modal-content">
+                <div class="modal-title">Game Over! 💀</div>
+                <div class="modal-text">You've run out of lives!<br>Final Score: <span id="finalScore">0</span></div>
+                <button class="btn btn-restart" onclick="restartGame()">🔄 Play Again</button>
+            </div>
+        </div>
+
+        <div class="level-complete" id="levelComplete">
+            <div class="modal-content">
+                <div class="modal-title">Level Complete! ⭐</div>
+                <div class="modal-text">Well done! Ready for the next challenge?</div>
+                <button class="btn btn-next" onclick="nextLevel()">➡️ Next Level</button>
+            </div>
+        </div>
+
+        <div class="game-complete" id="gameComplete">
+            <div class="modal-content">
+                <div class="modal-title">Congratulations! 🏆</div>
+                <div class="modal-text">You've completed all 10 levels!<br>Final Score: <span id="gameCompleteScore">0</span></div>
+                <button class="btn btn-restart" onclick="restartGame()">🔄 Play Again</button>
+            </div>
+        </div>
+
+        <div class="skip-confirm" id="skipConfirm">
+            <div class="modal-content">
+                <div class="modal-title">Skip Question?</div>
+                <div class="modal-text">Are you sure you want to skip? You will lose one life.</div>
+                <div class="controls">
+                    <button class="btn btn-skip" onclick="confirmSkip()">Yes, Skip</button>
+                    <button class="btn btn-hint" onclick="closeSkipConfirm()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game questions - 50 levels
+        const questions = [
+            {
+                question: "Who is Harry's godfather?",
+                answer: "SIRIUS",
+                hint: "He can transform into a black dog",
+                letters: ["S", "I", "R", "I", "U", "S", "A", "B"]
+            },
+            {
+                question: "What house is Harry Potter in?",
+                answer: "GRYFFINDOR",
+                hint: "Known for bravery and courage",
+                letters: ["G", "R", "Y", "F", "F", "I", "N", "D", "O", "R", "H", "S"]
+            },
+            {
+                question: "Who is the headmaster of Hogwarts?",
+                answer: "DUMBLEDORE",
+                hint: "He has a long white beard",
+                letters: ["D", "U", "M", "B", "L", "E", "D", "O", "R", "E", "S", "A"]
+            },
+            {
+                question: "What is Harry's owl's name?",
+                answer: "HEDWIG",
+                hint: "A snowy white owl",
+                letters: ["H", "E", "D", "W", "I", "G", "A", "B"]
+            },
+            {
+                question: "Who is Harry's best friend?",
+                answer: "RON",
+                hint: "He has red hair and many siblings",
+                letters: ["R", "O", "N", "H", "A", "B", "C", "D"]
+            },
+            {
+                question: "What sport does Harry play?",
+                answer: "QUIDDITCH",
+                hint: "It's played on broomsticks",
+                letters: ["Q", "U", "I", "D", "D", "I", "T", "C", "H", "A", "B", "L"]
+            },
+            {
+                question: "Who is the potions master?",
+                answer: "SNAPE",
+                hint: "He has greasy black hair and wears black robes",
+                letters: ["S", "N", "A", "P", "E", "H", "G", "R"]
+            },
+            {
+                question: "What is Hermione's last name?",
+                answer: "GRANGER",
+                hint: "She's the brightest witch of her age",
+                letters: ["G", "R", "A", "N", "G", "E", "R", "S"]
+            },
+            {
+                question: "Who is the Dark Lord?",
+                answer: "VOLDEMORT",
+                hint: "He-Who-Must-Not-Be-Named",
+                letters: ["V", "O", "L", "D", "E", "M", "O", "R", "T", "A", "B", "C"]
+            },
+            {
+                question: "What is Harry's position in Quidditch?",
+                answer: "SEEKER",
+                hint: "He catches the golden snitch",
+                letters: ["S", "E", "E", "K", "E", "R", "A", "B"]
+            },
+            {
+                question: "Who is the groundskeeper at Hogwarts?",
+                answer: "HAGRID",
+                hint: "He's half-giant and loves magical creatures",
+                letters: ["H", "A", "G", "R", "I", "D", "S", "T"]
+            },
+            {
+                question: "What creature guards the Philosopher's Stone?",
+                answer: "FLUFFY",
+                hint: "A three-headed dog",
+                letters: ["F", "L", "U", "F", "F", "Y", "A", "B"]
+            },
+            {
+                question: "What is Hermione's cat's name?",
+                answer: "CROOKSHANKS",
+                hint: "A large, ginger cat with a squashed face",
+                letters: ["C", "R", "O", "O", "K", "S", "H", "A", "N", "K", "S", "B"]
+            },
+            {
+                question: "Who teaches Transfiguration?",
+                answer: "MCGONAGALL",
+                hint: "She can transform into a cat",
+                letters: ["M", "C", "G", "O", "N", "A", "G", "A", "L", "L", "S", "R"]
+            },
+            {
+                question: "What does Harry use to breathe underwater?",
+                answer: "GILLYWEED",
+                hint: "A magical plant that gives you gills",
+                letters: ["G", "I", "L", "L", "Y", "W", "E", "E", "D", "A", "B", "C"]
+            },
+            {
+                question: "Who is Harry's Muggle aunt?",
+                answer: "PETUNIA",
+                hint: "She despises magic and has a long neck",
+                letters: ["P", "E", "T", "U", "N", "I", "A", "B"]
+            },
+            {
+                question: "What is the name of the Weasley's house?",
+                answer: "BURROW",
+                hint: "It's magically supported and rather crooked",
+                letters: ["B", "U", "R", "R", "O", "W", "A", "C"]
+            },
+            {
+                question: "Who is the Defence Against the Dark Arts teacher in Harry's third year?",
+                answer: "LUPIN",
+                hint: "He's a werewolf and Harry's father's friend",
+                letters: ["L", "U", "P", "I", "N", "A", "B", "C"]
+            },
+            {
+                question: "What is the name of Voldemort's snake?",
+                answer: "NAGINI",
+                hint: "A large python and one of his Horcruxes",
+                letters: ["N", "A", "G", "I", "N", "I", "S", "T"]
+            },
+            {
+                question: "What is the name of the street where the Dursleys live?",
+                answer: "PRIVETDRIVE",
+                hint: "It's a very normal street, thank you very much.",
+                letters: ["P", "R", "I", "V", "E", "T", "D", "R", "I", "V", "E", "S"]
+            },
+            {
+                question: "What is the core of Harry's wand?",
+                answer: "PHOENIXFEATHER",
+                hint: "It shares a core with Voldemort's wand.",
+                letters: ["P", "H", "O", "E", "N", "I", "X", "F", "E", "A", "T", "H", "R"]
+            },
+            {
+                question: "What is the name of the wizarding bank?",
+                answer: "GRINGOTTS",
+                hint: "Run by goblins.",
+                letters: ["G", "R", "I", "N", "G", "O", "T", "T", "S", "A", "B", "C"]
+            },
+            {
+                question: "What is the form of Hermione's Patronus?",
+                answer: "OTTER",
+                hint: "A playful, clever animal.",
+                letters: ["O", "T", "T", "E", "R", "A", "B", "C", "D", "E", "F", "G"]
+            },
+            {
+                question: "Who is the ghost of Gryffindor Tower?",
+                answer: "NEARLYHEADLESSNICK",
+                hint: "His full name is Sir Nicholas de Mimsy-Porpington.",
+                letters: ["N", "E", "A", "R", "L", "Y", "H", "E", "A", "D", "L", "E", "S", "S", "N", "I", "C", "K"]
+            },
+            {
+                question: "What is the name of the magical map of Hogwarts?",
+                answer: "MARAUDERSMAP",
+                hint: "I solemnly swear that I am up to no good.",
+                letters: ["M", "A", "R", "A", "U", "D", "E", "R", "S", "M", "A", "P", "I", "N"]
+            },
+            {
+                question: "What is the name of the prison for dark wizards?",
+                answer: "AZKABAN",
+                hint: "Guarded by Dementors.",
+                letters: ["A", "Z", "K", "A", "B", "A", "N", "D", "E", "M", "O", "R"]
+            },
+            {
+                question: "What is the name of Ron's pet rat?",
+                answer: "SCABBERS",
+                hint: "He's not what he seems.",
+                letters: ["S", "C", "A", "B", "B", "E", "R", "S", "P", "T", "W"]
+            },
+            {
+                question: "What is the name of the Hogwarts house elf?",
+                answer: "DOBBY",
+                hint: "He is a free elf!",
+                letters: ["D", "O", "B", "B", "Y", "H", "A", "R", "P", "O", "T", "E"]
+            },
+            {
+                question: "What is the name of the wizarding village near Hogwarts?",
+                answer: "HOGSMEADE",
+                hint: "Students can visit it from their third year onwards.",
+                letters: ["H", "O", "G", "S", "M", "E", "A", "D", "E", "B", "C", "F"]
+            },
+            {
+                question: "What is the name of the poltergeist at Hogwarts?",
+                answer: "PEEVES",
+                hint: "He loves to cause chaos and is not a ghost.",
+                letters: ["P", "E", "E", "V", "E", "S", "A", "B", "C"]
+            },
+            {
+                question: "What is the name of the magical creature that can unlock any lock?",
+                answer: "BOWTRUCKLE",
+                hint: "A small, twig-like creature that guards wand-wood trees.",
+                letters: ["B", "O", "W", "T", "R", "U", "C", "K", "L", "E", "S"]
+            },
+            {
+                question: "What is the name of the sweet that makes you float?",
+                answer: "FIZZINGWHIZBEES",
+                hint: "A popular sweet from Honeydukes.",
+                letters: ["F", "I", "Z", "Z", "I", "N", "G", "W", "H", "I", "Z", "B", "E", "E", "S"]
+            },
+            {
+                question: "What is the name of the plant that screams when it is uprooted?",
+                answer: "MANDRAKE",
+                hint: "It is used to cure petrification.",
+                letters: ["M", "A", "N", "D", "R", "A", "K", "E", "S", "B", "C"]
+            },
+            {
+                question: "What is the name of the spell that creates light?",
+                answer: "LUMOS",
+                hint: "The counter-spell is 'Nox'.",
+                letters: ["L", "U", "M", "O", "S", "A", "B", "C", "D"]
+            },
+            {
+                question: "What is the name of the wizarding newspaper?",
+                answer: "DAILYPROPHET",
+                hint: "The main source of news for the wizarding world.",
+                letters: ["D", "A", "I", "L", "Y", "P", "R", "O", "P", "H", "E", "T"]
+            },
+            {
+                question: "What is the name of the house of the Black family?",
+                answer: "GRIMMAULDPLACE",
+                hint: "Number 12, it was the headquarters of the Order of the Phoenix.",
+                letters: ["G", "R", "I", "M", "M", "A", "U", "L", "D", "P", "L", "A", "C", "E"]
+            },
+            {
+                question: "What is the name of the potion that allows you to change your appearance?",
+                answer: "POLYJUICE",
+                hint: "It takes a month to brew.",
+                letters: ["P", "O", "L", "Y", "J", "U", "I", "C", "E", "A", "B"]
+            },
+            {
+                question: "What is the name of the creature that can only be seen by those who have witnessed death?",
+                answer: "THESTRAL",
+                hint: "A skeletal, winged horse.",
+                letters: ["T", "H", "E", "S", "T", "R", "A", "L", "B", "C", "D"]
+            },
+            {
+                question: "What is the name of the spell that repels Dementors?",
+                answer: "EXPECTOPATRONUM",
+                hint: "It requires a happy memory.",
+                letters: ["E", "X", "P", "E", "C", "T", "O", "P", "A", "T", "R", "O", "N", "U", "M"]
+            },
+            {
+                question: "What is the name of the object that can destroy Horcruxes?",
+                answer: "BASILISKFANG",
+                hint: "One of the few substances that can destroy a Horcrux.",
+                letters: ["B", "A", "S", "I", "L", "I", "S", "K", "F", "A", "N", "G"]
+            },
+            {
+                question: "What is the name of the spell that disarms an opponent?",
+                answer: "EXPELLIARMUS",
+                hint: "Harry's signature spell.",
+                letters: ["E", "X", "P", "E", "L", "L", "I", "A", "R", "M", "U", "S"]
+            },
+            {
+                question: "What is the name of the magical object that can turn back time?",
+                answer: "TIMETURNER",
+                hint: "Hermione used it to attend extra classes.",
+                letters: ["T", "I", "M", "E", "T", "U", "R", "N", "E", "R", "A", "B"]
+            },
+            {
+                question: "What is the name of the spell that unlocks doors?",
+                answer: "ALOHOMORA",
+                hint: "The 'thief's friend'.",
+                letters: ["A", "L", "O", "H", "O", "M", "O", "R", "A", "B", "C"]
+            },
+            {
+                question: "What is the name of the magical creature that can detect lies?",
+                answer: "VERITASERUM",
+                hint: "A powerful truth serum.",
+                letters: ["V", "E", "R", "I", "T", "A", "S", "E", "R", "U", "M"]
+            },
+            {
+                question: "What is the name of the magical object that shows the user's deepest desire?",
+                answer: "MIRROROFERISED",
+                hint: "It shows the 'deepest, most desperate desire of our hearts'.",
+                letters: ["M", "I", "R", "R", "O", "R", "O", "F", "E", "R", "I", "S", "E", "D"]
+            },
+            {
+                question: "What is the name of the magical creature that is a giant spider?",
+                answer: "ARAGOG",
+                hint: "Hagrid's pet.",
+                letters: ["A", "R", "A", "G", "O", "G", "B", "C", "D", "E"]
+            },
+            {
+                question: "What is the name of the magical object that is a diary?",
+                answer: "TOMRIDDLESDIARY",
+                hint: "It was a Horcrux.",
+                letters: ["T", "O", "M", "R", "I", "D", "D", "L", "E", "S", "D", "I", "A", "R", "Y"]
+            },
+            {
+                question: "What is the name of the magical creature that is a horse with the head of a giant eagle?",
+                answer: "HIPPOGRIFF",
+                hint: "Buckbeak is one.",
+                letters: ["H", "I", "P", "P", "O", "G", "R", "I", "F", "F", "A", "B"]
+            },
+            {
+                question: "What is the name of the magical object that is a sword?",
+                answer: "SWORDOFGRYFFINDOR",
+                hint: "It can destroy Horcruxes.",
+                letters: ["S", "W", "O", "R", "D", "O", "F", "G", "R", "Y", "F", "F", "I", "N", "D", "O", "R"]
+            },
+            {
+                question: "What is the name of the magical creature that is a snake-like being with legs?",
+                answer: "OCCAMY",
+                hint: "It can grow or shrink to fit available space.",
+                letters: ["O", "C", "C", "A", "M", "Y", "A", "B", "C", "D"]
+            },
+            {
+                question: "What is the name of the magical object that is a locket?",
+                answer: "SLYTHERINSLOCKET",
+                hint: "It was a Horcrux.",
+                letters: ["S", "L", "Y", "T", "H", "E", "R", "I", "N", "S", "L", "O", "C", "K", "E", "T"]
+            }
+        ];
+
+        // Game state
+        let currentLevel = 0;
+        let lives = 40;
+        let score = 0;
+        let timer = 60;
+        let timerInterval;
+        let currentAnswer = "";
+        let usedLetters = [];
+        let hintsUsed = 0;
+
+        // Initialize game
+        function initGame() {
+            loadLevel();
+            startTimer();
+        }
+
+        function loadLevel() {
+            if (currentLevel >= questions.length) {
+                showGameComplete();
+                return;
+            }
+
+            const question = questions[currentLevel];
+            currentAnswer = "";
+            usedLetters = [];
+            
+            document.getElementById('question').textContent = question.question;
+            document.getElementById('levelDisplay').textContent = currentLevel + 1;
+            
+            // Reset hint box
+            const hintBox = document.getElementById('hintBox');
+            hintBox.textContent = '💡 Tap the hint button for a clue';
+            hintBox.classList.remove('show');
+            
+            setupWordDisplay(question.answer);
+            setupLetters(question.letters);
+            resetTimer();
+        }
+
+        function setupWordDisplay(answer) {
+            const wordDisplay = document.getElementById('wordDisplay');
+            wordDisplay.innerHTML = '';
+            
+            for (let i = 0; i < answer.length; i++) {
+                const letterDiv = document.createElement('div');
+                letterDiv.className = 'word-letter';
+                letterDiv.dataset.letter = answer[i];
+                letterDiv.dataset.position = i;
+                
+                // Show some letters initially (first letter and random letters)
+                if (i === 0 || Math.random() < 0.3) {
+                    letterDiv.textContent = answer[i];
+                    letterDiv.classList.add('filled');
+                    letterDiv.style.opacity = '0.6';
+                    letterDiv.style.background = 'linear-gradient(135deg, #74b9ff, #0984e3)';
+                } else {
+                    letterDiv.textContent = '';
+                }
+                
+                wordDisplay.appendChild(letterDiv);
+            }
+        }
+
+        function setupLetters(letters) {
+            const container = document.getElementById('lettersContainer');
+            container.innerHTML = '';
+            
+            // Shuffle letters
+            const shuffled = [...letters].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.textContent = letter;
+                btn.onclick = () => selectLetter(btn, letter);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectLetter(btn, letter) {
+            if (btn.classList.contains('used')) return;
+            
+            btn.classList.add('used');
+            currentAnswer += letter;
+            
+            // Check if letter exists in answer
+            const targetAnswer = questions[currentLevel].answer;
+            const wordLetters = document.querySelectorAll('.word-letter');
+            let letterFound = false;
+            
+            wordLetters.forEach((wordLetter, index) => {
+                if (wordLetter.dataset.letter === letter && !wordLetter.classList.contains('filled')) {
+                    if (targetAnswer[index] === letter) {
+                        wordLetter.textContent = letter;
+                        wordLetter.classList.add('filled');
+                        wordLetter.style.opacity = '1';
+                        wordLetter.style.background = 'linear-gradient(135deg, #51cf66, #40c057)';
+                        letterFound = true;
+                        btn.classList.add('correct');
+                        score += 10;
+                        updateScore();
+                    }
+                }
+            });
+            
+            if (!letterFound) {
+                btn.classList.add('wrong');
+                lives--;
+                updateLives();
+                
+                if (lives <= 0) {
+                    showGameOver();
+                    return;
+                }
+            }
+            
+            // Check if word is complete (excluding pre-filled letters)
+            const emptyLetters = document.querySelectorAll('.word-letter:not([style*="opacity: 0.6"])');
+            const filledLetters = Array.from(emptyLetters).filter(letter => letter.classList.contains('filled'));
+            
+            if (filledLetters.length === emptyLetters.length) {
+                setTimeout(() => {
+                    score += timer * 2; // Bonus for remaining time
+                    updateScore();
+                    showLevelComplete();
+                }, 500);
+            }
+        }
+
+        function showHint() {
+            const hintBox = document.getElementById('hintBox');
+            hintBox.textContent = `💡 ${questions[currentLevel].hint}`;
+            hintBox.classList.add('show');
+            hintsUsed++;
+            score = Math.max(0, score - 20); // Penalty for using hint
+            updateScore();
+        }
+
+        function skipQuestion() {
+            document.getElementById('skipConfirm').classList.add('show');
+        }
+
+        function confirmSkip() {
+            lives--;
+            updateLives();
+            
+            if (lives <= 0) {
+                showGameOver();
+            } else {
+                currentLevel++;
+                loadLevel();
+            }
+            closeSkipConfirm();
+        }
+
+        function closeSkipConfirm() {
+            document.getElementById('skipConfirm').classList.remove('show');
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timer--;
+                updateTimer();
+                
+                if (timer <= 0) {
+                    lives--;
+                    updateLives();
+                    
+                    if (lives <= 0) {
+                        showGameOver();
+                    } else {
+                        currentLevel++;
+                        loadLevel();
+                    }
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            timer = 60;
+            updateTimer();
+        }
+
+        function updateTimer() {
+            const timerDisplay = document.getElementById('timerDisplay');
+            timerDisplay.textContent = timer;
+            
+            if (timer <= 10) {
+                timerDisplay.parentElement.style.animation = 'pulse 1s infinite';
+            } else {
+                timerDisplay.parentElement.style.animation = 'none';
+            }
+        }
+
+        // Add pulse animation
+        const pulseKeyframes = `
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.05); }
+                100% { transform: scale(1); }
+            }
+        `;
+        
+        const style = document.createElement('style');
+        style.textContent = pulseKeyframes;
+        document.head.appendChild(style);
+
+        function updateLives() {
+            document.getElementById('livesDisplay').textContent = lives;
+        }
+
+        function updateScore() {
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function showGameOver() {
+            clearInterval(timerInterval);
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').classList.add('show');
+        }
+
+        function showLevelComplete() {
+            clearInterval(timerInterval);
+            document.getElementById('levelComplete').classList.add('show');
+        }
+
+        function showGameComplete() {
+            clearInterval(timerInterval);
+            document.getElementById('gameCompleteScore').textContent = score;
+            document.getElementById('gameComplete').classList.add('show');
+        }
+
+        function nextLevel() {
+            document.getElementById('levelComplete').classList.remove('show');
+            currentLevel++;
+            loadLevel();
+            startTimer();
+        }
+
+        function restartGame() {
+            currentLevel = 0;
+            lives = 20;
+            score = 0;
+            hintsUsed = 0;
+            
+            document.getElementById('gameOver').classList.remove('show');
+            document.getElementById('gameComplete').classList.remove('show');
+            
+            updateLives();
+            updateScore();
+            
+            clearInterval(timerInterval);
+            initGame();
+        }
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
